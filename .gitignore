@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Логи и временное
+*.log
+*.tmp
+*.swp
+
+# Скриншоты и сгенерированные изображения
+screenshots/
+*.png
+*.jpg
+
+# Артефакты сборки APK (кроме готового бинарника в корне)
+tv-control-android/build/
+tv-control-android/app/build/
+build-tmp/
+
+# Android IDE / Gradle
+.gradle/
+local.properties
+*.iml
+.idea/
+
+# Системные бинарники ADB (скачиваются отдельно, не храним в git)
+platform-tools/
+
+# Прочее
+.DS_Store
+Thumbs.db

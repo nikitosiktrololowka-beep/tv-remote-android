@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TV Remote</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Trebuchet MS', Arial, sans-serif;
+    color: #4a3a26;
+    min-height: 100vh;
+    display: flex;
+    background: linear-gradient(160deg, #fdf6ea 0%, #f7e6c8 40%, #efd5a8 70%, #e8c894 100%);
+    background-attachment: fixed;
+  }
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: 0;
+    pointer-events: none;
+    background-image:
+      radial-gradient(circle at 15% 15%, rgba(255,255,255,.30), transparent 35%),
+      radial-gradient(circle at 85% 20%, rgba(232,143,58,.12), transparent 40%),
+      radial-gradient(circle at 50% 90%, rgba(180,120,60,.12), transparent 45%);
+  }
+  .sidebar {
+    width: 240px;
+    min-height: 100vh;
+    background: #fbf4e8;
+    border-right: 3px solid #e0c49a;
+    color: #4a3a26;
+    padding: 22px 14px;
+    flex-shrink: 0;
+    z-index: 1;
+    box-shadow: 4px 0 20px rgba(150,110,60,.12);
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    overflow-y: auto;
+  }
+  .sidebar .logo {
+    font-family: 'Arial Black', sans-serif;
+    font-size: 22px;
+    letter-spacing: 1px;
+    padding: 6px 8px 14px;
+    border-bottom: 3px solid #e0c49a;
+    margin-bottom: 14px;
+    color: #a85c28;
+    text-shadow: 0 2px 0 #f7e6c8;
+  }
+  .sidebar a {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: #6d4c21;
+    text-decoration: none;
+    padding: 12px 12px;
+    margin: 5px 0;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    transition: background .15s, color .15s, transform .1s;
+    border: 2px solid transparent;
+  }
+  .sidebar a:hover { background: #f4e6cb; color: #a85c28; transform: translateX(3px); }
+  .sidebar a.active {
+    background: linear-gradient(135deg, #e0a05e, #c4713a);
+    color: #fff;
+    font-weight: 800;
+    border-color: #f4e6cb;
+    box-shadow: 0 3px 0 rgba(150,90,30,.4);
+  }
+  .tv-art {
+    width: 58px; height: 46px;
+    background: linear-gradient(180deg, #e5ad72, #cf8144);
+    border-radius: 12px;
+    position: relative;
+    margin: 0 auto 10px;
+    box-shadow: inset 0 -6px 0 rgba(0,0,0,.14), 0 4px 10px rgba(180,120,60,.3);
+  }
+  .tv-art::before {
+    content: '';
+    position: absolute;
+    top: -14px; left: 21px;
+    width: 16px; height: 16px;
+    background: #e8c894;
+    clip-path: polygon(0 100%, 100% 100%, 50% 0);
+  }
+  .tv-art::after {
+    content: '';
+    position: absolute;
+    inset: 9px;
+    background: #fdf6ea;
+    border-radius: 6px;
+    box-shadow: inset 0 0 0 3px #cf8144;
+  }
+  /* --- CSS-иконки разделов (без эмодзи) --- */
+  .ico {
+    width: 22px; height: 22px;
+    flex-shrink: 0;
+    position: relative;
+    display: inline-block;
+  }
+  .ico-dev { border: 2.4px solid currentColor; border-radius: 4px; }
+  .ico-dev::after { content: ''; position: absolute; left: 3px; right: 3px; top: 4px; bottom: 4px; border-radius: 2px; box-shadow: inset 0 0 0 2px currentColor; }
+  .ico-power::before { content: ''; position: absolute; left: 9px; top: 2px; width: 4px; height: 10px; border-radius: 3px; background: currentColor; }
+  .ico-power::after { content: ''; position: absolute; left: 5px; top: 5px; width: 12px; height: 12px; border: 2.6px solid currentColor; border-bottom-color: transparent; border-radius: 50%; }
+  .ico-chan::before { content: ''; position: absolute; left: 4px; top: 4px; width: 14px; height: 14px; border: 2.4px solid currentColor; border-radius: 50%; }
+  .ico-chan::after { content: ''; position: absolute; left: 10px; top: 4px; width: 10px; height: 14px; border-left: 2.4px solid currentColor; }
+  .ico-vol::before { content: ''; position: absolute; left: 4px; bottom: 5px; width: 5px; height: 12px; background: currentColor; }
+  .ico-vol::after { content: ''; position: absolute; left: 10px; bottom: 4px; width: 11px; height: 11px; border-left: 3px solid currentColor; border-bottom: 3px solid currentColor; transform: skewY(-45deg); transform-origin: 0 100%; }
+  .ico-apps { display: grid; grid-template-columns: 1fr 1fr; grid-template-rows: 1fr 1fr; gap: 3px; }
+  .ico-apps::before { content: ''; background: currentColor; border-radius: 3px; }
+  .ico-apps::after { content: ''; background: currentColor; border-radius: 3px; }
+  .ico-apps span { background: currentColor; border-radius: 3px; }
+  .ico-bt::before { content: ''; position: absolute; left: 5px; top: 5px; width: 12px; height: 12px; border: 2.6px solid currentColor; border-radius: 50%; }
+  .ico-bt::after { content: ''; position: absolute; left: -2px; top: 10px; width: 26px; height: 2.6px; background: currentColor; transform: rotate(45deg); }
+  .ico-status::before { content: ''; position: absolute; left: 3px; top: 3px; width: 8px; height: 8px; border: 2.4px solid currentColor; border-radius: 50%; }
+  .ico-status::after { content: ''; position: absolute; left: 3px; top: 3px; width: 16px; height: 16px; border: 2.4px solid currentColor; border-radius: 50%; }
+  .content {
+    flex: 1;
+    padding: 30px 34px;
+    overflow-y: auto;
+    z-index: 1;
+    position: relative;
+  }
+  .section { display: none; animation: fade .25s ease; }
+  .section.active { display: block; }
+  @keyframes fade { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  .section h2 {
+    font-family: 'Arial Black', sans-serif;
+    color: #a85c28;
+    font-size: 26px;
+    letter-spacing: 1px;
+    margin-bottom: 14px;
+    padding: 6px 0 10px;
+    border-bottom: 4px solid #e0c49a;
+  }
+  .card {
+    background: #ffffff;
+    border: 2px solid #ecd9b8;
+    border-radius: 18px;
+    padding: 18px;
+    margin-bottom: 16px;
+    box-shadow: 0 4px 0 #ddc49a, 0 12px 26px rgba(170,130,70,.12);
+  }
+  .card h3 { color: #a85c28; font-size: 16px; margin-bottom: 10px; font-weight: 800; letter-spacing: .3px; }
+  .devices { list-style: none; }
+  .devices li {
+    display: flex; justify-content: space-between; align-items: center;
+    background: #fdf8ee;
+    border: 2px solid #efdcba;
+    border-bottom-width: 4px;
+    border-radius: 12px;
+    padding: 12px 14px;
+    margin-bottom: 8px;
+  }
+  .devices li .name { font-weight: 700; color: #4a3a26; }
+  .devices li .badge { background: #cf8144; color: #fff; font-size: 11px; padding: 3px 10px; border-radius: 20px; margin-left: 8px; font-weight: 700; }
+  .devices li.current { border-color: #dc9a58; background: #fbf0db; }
+  button {
+    font-family: 'Trebuchet MS', sans-serif;
+    font-weight: 800;
+    color: #fff;
+    border: none;
+    border-radius: 14px;
+    padding: 12px 18px;
+    font-size: 15px;
+    cursor: pointer;
+    margin: 4px;
+    background: linear-gradient(180deg, #e2a567, #c97f40);
+    border-bottom: 5px solid #a8632c;
+    box-shadow: 0 2px 0 rgba(0,0,0,.12);
+    text-shadow: 0 1px 2px rgba(0,0,0,.2);
+    transition: transform .08s, box-shadow .12s, filter .12s;
+  }
+  button:hover { filter: brightness(1.05); box-shadow: 0 6px 16px rgba(190,120,60,.4); }
+  button:active { transform: translateY(4px); border-bottom-width: 1px; }
+  .btn-green  { background: linear-gradient(180deg,#9dc68a,#6f9e63); border-bottom-color: #4d7341; }
+  .btn-green:hover { box-shadow: 0 6px 16px rgba(111,158,99,.45); }
+  .btn-red    { background: linear-gradient(180deg,#d98e7e,#b45f4b); border-bottom-color: #8a4434; }
+  .btn-red:hover { box-shadow: 0 6px 16px rgba(180,95,75,.45); }
+  .btn-blue   { background: linear-gradient(180deg,#9db8d6,#6d89b5); border-bottom-color: #46618a; }
+  .btn-blue:hover { box-shadow: 0 6px 16px rgba(109,137,181,.45); }
+  .btn-yellow { background: linear-gradient(180deg,#e8d296,#d4b26a); color:#5d4a30; border-bottom-color: #ae8a4e; text-shadow: none; }
+  .btn-yellow:hover { box-shadow: 0 6px 16px rgba(212,178,106,.5); }
+  .btn-purple { background: linear-gradient(180deg,#b9a3c9,#8a6f9e); border-bottom-color: #5f4a72; }
+  .btn-purple:hover { box-shadow: 0 6px 16px rgba(138,111,158,.45); }
+  .dark { background: linear-gradient(180deg,#d69a5c,#a85c28); border-bottom-color: #7d4218; }
+  .gray { background: linear-gradient(180deg,#ece2cd,#d5c7ac); border-bottom-color: #b3a186; color:#4a3a26; text-shadow:none; }
+  button.small { padding: 7px 12px; font-size: 13px; border-radius: 10px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(135px, 1fr)); gap: 10px; }
+  .chan {
+    font-family: 'Arial Black', sans-serif;
+    font-size: 22px;
+    padding: 14px 8px;
+    letter-spacing: 1px;
+    background: linear-gradient(180deg,#e2a567,#c97f40);
+    border-bottom: 5px solid #a8632c;
+  }
+  .chan:nth-child(4n) { background: linear-gradient(180deg,#9db8d6,#6d89b5); border-bottom-color:#46618a; }
+  .chan:nth-child(4n+1) { background: linear-gradient(180deg,#9dc68a,#6f9e63); border-bottom-color:#4d7341; }
+  .chan:nth-child(odd) { background: linear-gradient(180deg,#e8d296,#d4b26a); color:#5d4a30; border-bottom-color:#ae8a4e; }
+  input[type=text] {
+    border: 2px solid #e0c49a;
+    border-bottom-width: 4px;
+    border-radius: 12px;
+    padding: 11px 12px;
+    font-size: 15px;
+    font-family: 'Trebuchet MS', sans-serif;
+    width: 100%;
+    margin: 4px 0;
+    background: #fdf8ee;
+    outline: none;
+    transition: border-color .15s, box-shadow .15s;
+  }
+  input[type=text]:focus { border-color: #cf8144; box-shadow: 0 0 0 3px rgba(207,129,68,.22); }
+  .row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+  .msg {
+    background: #fbf0db;
+    border: 2px solid #e8cf9f;
+    border-bottom-width: 4px;
+    color: #7a5305;
+    padding: 11px 14px;
+    border-radius: 12px;
+    margin: 10px 0;
+    display: none;
+    font-weight: 600;
+  }
+  .msg.err { background: #f7e6dc; border-color: #dcb49a; color: #a84a2a; }
+  .hint { font-size: 12px; color: #a08a62; margin-top: 8px; font-weight: 500; }
+  .status-current {
+    background: #fbf4e8;
+    border: 2px solid #e0c49a;
+    border-bottom-width: 4px;
+    border-radius: 14px;
+    padding: 13px 16px;
+    margin-bottom: 16px;
+    font-size: 15px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .status-current b { color: #a85c28; }
+  .signal { display: inline-flex; align-items: flex-end; gap: 3px; height: 18px; }
+  .signal i { width: 5px; border-radius: 2px; background: #cf8144; display: block; }
+  .signal i:nth-child(1) { height: 6px; }
+  .signal i:nth-child(2) { height: 11px; }
+  .signal i:nth-child(3) { height: 16px; }
+  .footer-note { margin-top: 24px; text-align: center; font-size: 13px; color: #a08a62; font-weight: 600; }
+  @media (max-width: 720px) {
+    body { flex-direction: column; }
+    .sidebar { width: 100%; min-height: auto; height: auto; position: static; }
+    .sidebar .logo { font-size: 20px; }
+    .tv-art { display: none; }
+    .sidebar a { display: inline-flex; margin: 3px; padding: 8px 12px; }
+    .content { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<div class="sidebar">
+  <div class="tv-art"></div>
+  <div class="logo">TV Remote</div>
+  <a href="#dev" onclick="go('dev')" id="nav-dev" class="active"><span class="ico ico-dev"></span>Устройства</a>
+  <a href="#power" onclick="go('power')" id="nav-power"><span class="ico ico-power"></span>Управление</a>
+  <a href="#chan" onclick="go('chan')" id="nav-chan"><span class="ico ico-chan"></span>Каналы</a>
+  <a href="#vol" onclick="go('vol')" id="nav-vol"><span class="ico ico-vol"></span>Громкость</a>
+  <a href="#apps" onclick="go('apps')" id="nav-apps"><span class="ico ico-apps"><span></span><span></span><span></span><span></span></span>Приложения</a>
+  <a href="#bt" onclick="go('bt')" id="nav-bt"><span class="ico ico-bt"></span>ESP32</a>
+  <a href="#status" onclick="go('status')" id="nav-status"><span class="ico ico-status"></span>Статус</a>
+</div>
+
+<div class="content">
+  <div class="status-current">
+    <span class="signal"><i></i><i></i><i></i></span>
+    <span id="currentLabel">Устройство не выбрано</span>
+  </div>
+  <div class="msg" id="msg"></div>
+
+  <div class="section active" id="sec-dev">
+    <h2>Устройства</h2>
+    <div class="card">
+      <h3>Найденные устройства</h3>
+      <ul class="devices" id="devices"><li>Нажми «Найти устройства»</li></ul>
+      <div class="row" style="margin-top:10px">
+        <button class="btn-blue" onclick="discover()">Найти устройства</button>
+        <button class="btn-purple" onclick="doScan()">Сканировать сеть</button>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Добавить вручную</h3>
+      <input type="text" id="newdev" placeholder="IP или IP:PORT, напр. 192.168.1.99:5555">
+      <button class="dark" onclick="doAdd()">Добавить устройство</button>
+      <div class="hint">Если имени нет — покажется «Неизвестное устройство»</div>
+    </div>
+  </div>
+
+  <div class="section" id="sec-power">
+    <h2>Управление</h2>
+    <div class="card">
+      <div class="grid">
+        <button class="btn-green" onclick="cmd('power_on')">Вкл</button>
+        <button class="btn-red" onclick="cmd('power_off')">Выкл</button>
+        <button onclick="cmd('power_toggle')">Питание</button>
+        <button class="btn-yellow" onclick="cmd('reboot')">Перезагрузка</button>
+        <button class="btn-purple" onclick="cmd('spam')">Спам x15</button>
+        <button class="btn-blue" onclick="cmd('home')">Домой</button>
+      </div>
+      <div class="hint">Нажми-ка на красивую кнопку — ТВ отзовётся ;)</div>
+    </div>
+  </div>
+
+  <div class="section" id="sec-chan">
+    <h2>Каналы</h2>
+    <div class="card">
+      <div class="grid">
+        <button class="chan" onclick="cmd('channel', 1)">1</button>
+        <button class="chan" onclick="cmd('channel', 2)">2</button>
+        <button class="chan" onclick="cmd('channel', 3)">3</button>
+        <button class="chan" onclick="cmd('channel', 4)">4</button>
+        <button class="chan" onclick="cmd('channel', 5)">5</button>
+        <button class="chan" onclick="cmd('channel', 6)">6</button>
+        <button class="chan" onclick="cmd('channel', 7)">7</button>
+        <button class="chan" onclick="cmd('channel', 8)">8</button>
+        <button class="chan" onclick="cmd('channel', 9)">9</button>
+        <button class="chan" onclick="cmd('channel', 10)">10</button>
+        <button class="chan" onclick="cmd('channel', 11)">11</button>
+        <button class="chan" onclick="cmd('channel', 12)">12</button>
+        <button class="chan" onclick="cmd('channel', 13)">13</button>
+        <button class="chan" onclick="cmd('channel', 14)">14</button>
+        <button class="chan" onclick="cmd('channel', 15)">15</button>
+        <button class="chan" onclick="cmd('channel', 16)">16</button>
+        <button class="chan" onclick="cmd('channel', 17)">17</button>
+        <button class="chan" onclick="cmd('channel', 18)">18</button>
+        <button class="chan" onclick="cmd('channel', 19)">19</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="sec-vol">
+    <h2>Громкость</h2>
+    <div class="card">
+      <div class="grid">
+        <button class="btn-yellow" onclick="cmd('volume_down')">Громкость -</button>
+        <button class="btn-green" onclick="cmd('volume_up')">Громкость +</button>
+        <button class="btn-red" onclick="cmd('volume_max')">Максимум</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="section" id="sec-apps">
+    <h2>Приложения</h2>
+    <div class="card">
+      <h3>Открыть приложение</h3>
+      <input type="text" id="pkg" placeholder="пакет, напр. com.google.android.youtube">
+      <div class="row">
+        <button class="btn-green" onclick="cmd('open', document.getElementById('pkg').value)">Открыть</button>
+        <button class="btn-blue" onclick="showApps()">Список приложений</button>
+        <button class="btn-red" onclick="doUninstall()">Удалить</button>
+      </div>
+      <div class="hint">Для удаления укажи пакет выше</div>
+    </div>
+    <div class="card">
+      <h3>Установить APK</h3>
+      <input type="text" id="apkpath" placeholder="путь к .apk на этом устройстве">
+      <button class="btn-purple" onclick="doInstall()">Установить APK</button>
+      <div class="hint">На телефоне: выбери файл через файловый менеджер и скопируй полный путь</div>
+    </div>
+    <div class="card" id="appsCard" style="display:none">
+      <h3>Установленные приложения</h3>
+      <ul class="devices" id="appslist"></ul>
+    </div>
+  </div>
+
+  <div class="section" id="sec-status">
+    <h2>Статус</h2>
+    <div class="card">
+      <button class="btn-yellow" onclick="cmd('status')">Показать статус</button>
+      <div id="statusResult" class="msg" style="display:none"></div>
+    </div>
+  </div>
+
+  <div class="section" id="sec-bt">
+    <h2>ESP32 · M5StickC</h2>
+    <div class="card">
+      <h3>Подключение по Bluetooth</h3>
+      <div class="row">
+        <button class="btn-blue" onclick="btScan()">Найти устройства</button>
+        <button class="btn-green" onclick="btStatus()">Проверить статус</button>
+        <button class="btn-red" onclick="btDisconnect()">Отключить</button>
+      </div>
+      <ul class="devices" id="btdevices" style="margin-top:10px"><li>Нажми «Найти устройства»</li></ul>
+      <div class="hint">Выбери M5StickC Plus2 из сопряжённых устройств. После подключения кнопки пульта идут через Bluetooth.</div>
+    </div>
+  </div>
+
+  <div class="footer-note">TV Remote · работает сам, без ПК · ADB Wi-Fi + BT</div>
+</div>
+
+<script>
+let currentSerial = null;
+let pendingCb = {};
+
+function go(sec) {
+  document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
+  document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+  document.getElementById('sec-' + sec).classList.add('active');
+  document.getElementById('nav-' + sec).classList.add('active');
+}
+
+function showMsg(text, isErr) {
+  const m = document.getElementById('msg');
+  m.style.display = 'block';
+  m.className = 'msg' + (isErr ? ' err' : '');
+  m.textContent = text;
+  clearTimeout(m._t);
+  m._t = setTimeout(() => { m.style.display = 'none'; }, 6000);
+}
+
+function setCurrentLabel(name, serial) {
+  document.getElementById('currentLabel').innerHTML =
+    'Устройство: <b>' + name + '</b> <span style="color:#a08a72">(' + serial + ')</span>';
+}
+
+// Вызов Java-моста: TVAndroid.command(action, value, callbackId)
+function bridge(action, value, cb) {
+  const id = 'c' + (++pendingCb._n || (pendingCb._n = 0)) + '_' + Date.now();
+  pendingCb[id] = cb;
+  const v = (value === undefined || value === null) ? '' : String(value);
+  window.TVAndroid.command(action, v, id);
+}
+
+// Этот метод вызывает Java, когда команда завершена.
+window.onTvResult = function(id, ok, msg, payload) {
+  const cb = pendingCb[id];
+  delete pendingCb[id];
+  if (cb) cb(ok === true, msg, payload);
+};
+
+function discover() {
+  const ul = document.getElementById('devices');
+  ul.innerHTML = '<li>Поиск…</li>';
+  bridge('discover', 0, (ok, msg, payload) => {
+    if (!ok) { showMsg(msg, true); return; }
+    renderDevices(parseJson(payload));
+    showMsg(msg);
+  });
+}
+
+function doScan() {
+  const ul = document.getElementById('devices');
+  ul.innerHTML = '<li>Сканирование сети…</li>';
+  bridge('scan', 0, (ok, msg, payload) => {
+    if (!ok) { showMsg(msg, true); return; }
+    renderDevices(parseJson(payload));
+    showMsg(msg);
+  });
+}
+
+function parseJson(s) {
+  try { return JSON.parse(s || '[]'); } catch (e) { return []; }
+}
+
+function renderDevices(devices) {
+  const ul = document.getElementById('devices');
+  if (!devices || devices.length === 0) {
+    ul.innerHTML = '<li>Ничего не найдено</li>';
+    return;
+  }
+  ul.innerHTML = '';
+  devices.forEach(d => {
+    const li = document.createElement('li');
+    if (currentSerial === d.serial) li.className = 'current';
+    const name = document.createElement('span');
+    name.className = 'name';
+    name.textContent = d.name;
+    const badge = document.createElement('span');
+    badge.className = 'badge';
+    badge.textContent = d.type || 'СЕТЬ';
+    const btn = document.createElement('button');
+    btn.className = 'small dark';
+    btn.textContent = 'Выбрать';
+    btn.onclick = () => {
+      bridge('select', d.serial, (ok, msg) => {
+        if (ok) {
+          currentSerial = d.serial;
+          setCurrentLabel(d.name, d.serial);
+          document.querySelectorAll('#devices li').forEach(x => x.classList.remove('current'));
+          li.classList.add('current');
+        }
+        showMsg(msg, !ok);
+      });
+    };
+    const box = document.createElement('div');
+    box.style.display = 'flex'; box.style.alignItems = 'center';
+    box.appendChild(name); box.appendChild(badge);
+    li.appendChild(box); li.appendChild(btn);
+    ul.appendChild(li);
+  });
+}
+
+function doAdd() {
+  const spec = document.getElementById('newdev').value.trim();
+  if (!spec) { showMsg('Введи IP или IP:PORT', true); return; }
+  bridge('add', spec, (ok, msg, payload) => {
+    showMsg(msg, !ok);
+    if (ok) {
+      currentSerial = payload;
+      setCurrentLabel(msg, payload);
+      discover();
+    }
+  });
+}
+
+function cmd(name, val) {
+  if (!currentSerial) { showMsg('Сначала выбери устройство', true); return; }
+  bridge(name, val, (ok, msg) => showMsg(msg, !ok));
+}
+
+function doInstall() {
+  if (!currentSerial) { showMsg('Сначала выбери устройство', true); return; }
+  const path = document.getElementById('apkpath').value;
+  if (!path) { showMsg('Укажи путь к APK', true); return; }
+  bridge('install', path, (ok, msg) => showMsg(msg, !ok));
+}
+
+function doUninstall() {
+  if (!currentSerial) { showMsg('Сначала выбери устройство', true); return; }
+  const pkg = document.getElementById('pkg').value;
+  if (!pkg) { showMsg('Укажи пакет', true); return; }
+  bridge('uninstall', pkg, (ok, msg) => showMsg(msg, !ok));
+}
+
+function showApps() {
+  if (!currentSerial) { showMsg('Сначала выбери устройство', true); return; }
+  bridge('list', 0, (ok, msg, payload) => {
+    if (!ok) { showMsg(msg, true); return; }
+    const card = document.getElementById('appsCard');
+    const list = document.getElementById('appslist');
+    card.style.display = 'block';
+    list.innerHTML = '';
+    (parseJson(payload) || []).forEach(p => {
+      const item = document.createElement('li');
+      item.style.justifyContent = 'space-between';
+      item.appendChild(document.createTextNode(p));
+      const box = document.createElement('div');
+      box.style.display = 'flex';
+      const openBtn = document.createElement('button');
+      openBtn.className = 'small btn-green';
+      openBtn.textContent = 'Открыть';
+      openBtn.onclick = () => bridge('open', p, (ok, msg) => showMsg(msg, !ok));
+      const delBtn = document.createElement('button');
+      delBtn.className = 'small btn-red';
+      delBtn.textContent = 'Удалить';
+      delBtn.onclick = () => bridge('uninstall', p, (ok, msg) => {
+        showMsg(msg, !ok);
+        showApps();
+      });
+      box.appendChild(openBtn); box.appendChild(delBtn);
+      item.appendChild(box);
+      list.appendChild(item);
+    });
+  });
+}
+
+window.addEventListener('load', () => {
+  bridge('discover', 0, (ok, msg, payload) => {
+    if (ok && payload) renderDevices(parseJson(payload));
+  });
+  btStatus();
+});
+
+// --- ESP32 / M5StickC по Bluetooth ---
+function btScan() {
+  const ul = document.getElementById('btdevices');
+  ul.innerHTML = '<li>Поиск сопряжённых устройств…</li>';
+  bridge('bt_scan', 0, (ok, msg, payload) => {
+    showMsg(msg, !ok);
+    if (!ok) { ul.innerHTML = '<li>Не удалось найти устройства</li>'; return; }
+    const list = parseJson(payload);
+    if (!list || list.length === 0) {
+      ul.innerHTML = '<li>Нет сопряжённых устройств. Сначала сопрягни M5StickC в настройках Android</li>';
+      return;
+    }
+    ul.innerHTML = '';
+    list.forEach(d => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.className = 'name';
+      name.textContent = d.name;
+      name.title = d.address;
+      const btn = document.createElement('button');
+      btn.className = 'small btn-green';
+      btn.textContent = 'Подключить';
+      btn.onclick = () => bridge('bt_connect', d.address, (ok2, msg2) => {
+        showMsg(msg2, !ok2);
+        if (ok2) btStatus();
+      });
+      li.appendChild(name);
+      li.appendChild(btn);
+      ul.appendChild(li);
+    });
+  });
+}
+
+function btStatus() {
+  bridge('bt_status', 0, (ok, msg) => showMsg(msg, !ok));
+}
+
+function btDisconnect() {
+  bridge('bt_disconnect', 0, (ok, msg) => showMsg(msg, !ok));
+}
+</script>
+</body>
+</html>
